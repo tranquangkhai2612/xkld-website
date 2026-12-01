@@ -43,18 +43,18 @@ export const DongDuVocabView: React.FC = () => {
     <div className="dongdu-vocab-view">
       <div className="dongdu-vocab-layout">
         {/* Left Sidebar: List of Lesson Cards */}
-        <aside className="dongdu-lessons-sidebar" aria-label="Danh sách bài học">
+        <aside className="dongdu-lessons-sidebar" aria-label="Lesson list">
           <div className="sidebar-header">
             <div className="sidebar-title-row">
               <span className="sidebar-icon">📚</span>
-              <h3 className="sidebar-title">Bài Học Đông Du</h3>
+              <h3 className="sidebar-title">Dong Du Lessons</h3>
             </div>
             <p className="sidebar-subtitle">
-              {DONGDU_LESSONS.length} bài học &bull; {totalVocabCount} từ vựng
+              {DONGDU_LESSONS.length} lessons &bull; {totalVocabCount} words
             </p>
           </div>
 
-          <div className="lesson-cards-list" role="tablist" aria-label="Chọn bài học">
+          <div className="lesson-cards-list" role="tablist" aria-label="Select lesson">
             {DONGDU_LESSONS.map((lesson) => {
               const isSelected = lesson.metadata.lesson === selectedLessonNum;
               return (
@@ -68,15 +68,15 @@ export const DongDuVocabView: React.FC = () => {
                 >
                   <div className="lesson-card-top-row">
                     <div className="lesson-badge-cluster">
-                      <span className="lesson-tag-pill">Bài {lesson.metadata.lesson}</span>
+                      <span className="lesson-tag-pill">Lesson {lesson.metadata.lesson}</span>
                       <span className="lesson-jp-badge">第{lesson.metadata.lesson}課</span>
                     </div>
                     {isSelected ? (
                       <span className="lesson-active-indicator">
-                        <span className="indicator-dot" /> Đang học
+                        <span className="indicator-dot" /> Active
                       </span>
                     ) : (
-                      <span className="lesson-word-counter">{lesson.vocabulary.length} từ</span>
+                      <span className="lesson-word-counter">{lesson.vocabulary.length} words</span>
                     )}
                   </div>
 
@@ -84,7 +84,7 @@ export const DongDuVocabView: React.FC = () => {
 
                   <div className="lesson-card-subinfo">
                     <span className="lesson-sub-level">{lesson.metadata.level}</span>
-                    <span className="lesson-sub-cats">{lesson.categories.length} nhóm từ</span>
+                    <span className="lesson-sub-cats">{lesson.categories.length} topics</span>
                   </div>
 
                   <div className="lesson-card-category-chips">
@@ -106,7 +106,7 @@ export const DongDuVocabView: React.FC = () => {
         </aside>
 
         {/* Right Main Panel */}
-        <section className="dongdu-main-panel" aria-label="Nội dung bài học">
+        <section className="dongdu-main-panel" aria-label="Lesson content">
           {/* Sub Navigation Modes */}
           <div className="vocab-subnav" role="tablist">
             <button
@@ -115,7 +115,7 @@ export const DongDuVocabView: React.FC = () => {
               onClick={() => setActiveStudyMode('flashcard')}
             >
               <span className="subnav-icon">🎴</span>
-              <span className="subnav-text">Thẻ Flashcard</span>
+              <span className="subnav-text">Flashcards</span>
             </button>
 
             <button
@@ -124,7 +124,7 @@ export const DongDuVocabView: React.FC = () => {
               onClick={() => setActiveStudyMode('quiz')}
             >
               <span className="subnav-icon">⚔️</span>
-              <span className="subnav-text">Luyện tập Dojo</span>
+              <span className="subnav-text">Practice Dojo</span>
             </button>
 
             <button
@@ -133,7 +133,7 @@ export const DongDuVocabView: React.FC = () => {
               onClick={() => setActiveStudyMode('list')}
             >
               <span className="subnav-icon">📖</span>
-              <span className="subnav-text">Tra cứu từ vựng</span>
+              <span className="subnav-text">Vocabulary List</span>
             </button>
 
             {hasNumbersDrill && (
@@ -144,7 +144,7 @@ export const DongDuVocabView: React.FC = () => {
               >
                 <span className="subnav-icon">🔢</span>
                 <span className="subnav-text">
-                  {hasLargeNumbers ? 'Số lớn & Tầng lầu' : 'Số đếm & Tuổi'}
+                  {hasLargeNumbers ? 'Large Numbers & Floors' : 'Numbers & Counters'}
                 </span>
               </button>
             )}

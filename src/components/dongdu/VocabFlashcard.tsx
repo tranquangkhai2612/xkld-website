@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import type { DongDuVocabItem, DongDuCategory } from '../../types/vocabulary';
 import { soundFx } from '../../utils/audio';
 
@@ -9,6 +9,15 @@ interface VocabFlashcardProps {
   onSelectCategory: (catId: string) => void;
 }
 
+function shuffleDeck(items: DongDuVocabItem[]): DongDuVocabItem[] {
+  const array = [...items];
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
 export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
   vocabList,
   categories,
@@ -17,49 +26,26 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [isShuffled, setIsShuffled] = useState(false);
-  const [shuffledOrder, setShuffledOrder] = useState<DongDuVocabItem[]>([]);
   const [showHanViet, setShowHanViet] = useState(true);
   const [showKana, setShowKana] = useState(true);
   const [autoSpeak, setAutoSpeak] = useState(true);
 
-  // Filter items based on selected category
-  const filteredItems = useMemo(() => {
-    let items = selectedCategory === 'all'
+  // Flashcards are mixed/shuffled by default
+  const [deck, setDeck] = useState<DongDuVocabItem[]>(() => {
+    const initial = selectedCategory === 'all'
       ? vocabList
       : vocabList.filter((v) => v.category === selectedCategory);
-
-    if (items.length === 0) {
-      items = vocabList;
-    }
-    return items;
-  }, [vocabList, selectedCategory]);
-
-  const deck = isShuffled && shuffledOrder.length === filteredItems.length
-    ? shuffledOrder
-    : filteredItems;
-
-  const handleToggleShuffle = () => {
-    const nextShuffled = !isShuffled;
-    setIsShuffled(nextShuffled);
-    setCurrentIndex(0);
-    setIsFlipped(false);
-
-    if (nextShuffled) {
-      const array = [...filteredItems];
-      for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-      }
-      setShuffledOrder(array);
-    }
-  };
+    return shuffleDeck(initial.length > 0 ? initial : vocabList);
+  });
 
   const handleSelectCategory = (catId: string) => {
     onSelectCategory(catId);
+    const items = catId === 'all'
+      ? vocabList
+      : vocabList.filter((v) => v.category === catId);
+    setDeck(shuffleDeck(items.length > 0 ? items : vocabList));
     setCurrentIndex(0);
     setIsFlipped(false);
-    setIsShuffled(false);
   };
 
   const safeIndex = currentIndex >= deck.length ? 0 : currentIndex;
@@ -129,7 +115,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
   if (!currentItem) {
     return (
       <div className="vocab-empty-state">
-        <p>Không có từ vựng nào trong danh mục này.</p>
+        <p>No vocabulary found in this category.</p>
       </div>
     );
   }
@@ -145,19 +131,19 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
       {/* Top Filter and Controls Bar */}
       <div className="flashcard-toolbar">
         <div className="category-selector-group">
-          <label htmlFor="vocab-category-select" className="filter-label">Chủ đề:</label>
+          <label htmlFor="vocab-category-select" className="filter-label">Category:</label>
           <select
             id="vocab-category-select"
             className="filter-select"
             value={selectedCategory}
             onChange={(e) => handleSelectCategory(e.target.value)}
           >
-            <option value="all">Tất cả bài học ({vocabList.length} từ)</option>
+            <option value="all">All categories ({vocabList.length} words)</option>
             {categories.map((c) => {
               const count = vocabList.filter((v) => v.category === c.id).length;
               return (
                 <option key={c.id} value={c.id}>
-                  {c.name_vi} ({count} từ)
+                  {c.name_vi} ({count})
                 </option>
               );
             })}
@@ -175,31 +161,23 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
                 soundFx.cancelSpeech();
               }
             }}
-            title="Tự động phát âm 3 lần khi chuyển sang thẻ mới"
+            title="Auto-pronounce 3 times on new card"
           >
-            {autoSpeak ? '🔊 Tự đọc (x3)' : '🔈 Tắt tự đọc'}
-          </button>
-          <button
-            type="button"
-            className={`toggle-pill ${isShuffled ? 'active' : ''}`}
-            onClick={handleToggleShuffle}
-            title="Đảo ngẫu nhiên danh sách thẻ"
-          >
-            🔀 Trộn thẻ
+            {autoSpeak ? '🔊 Auto-speak (3x)' : '🔈 Auto-speak: Off'}
           </button>
           <button
             type="button"
             className={`toggle-pill ${showKana ? 'active' : ''}`}
             onClick={() => setShowKana(!showKana)}
-            title="Hiện/Ẩn Furigana (Hiragana)"
+            title="Show/Hide Furigana (Kana)"
           >
-            Kana (Furigana)
+            Furigana
           </button>
           <button
             type="button"
             className={`toggle-pill ${showHanViet ? 'active' : ''}`}
             onClick={() => setShowHanViet(!showHanViet)}
-            title="Hiện/Ẩn âm Hán-Việt Đông Du"
+            title="Show/Hide Sino-Vietnamese (Hán-Việt)"
           >
             Hán-Việt
           </button>
@@ -210,7 +188,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
       <div className="flashcard-progress-wrapper">
         <div className="flashcard-progress-info">
           <span className="progress-counter">
-            Thẻ <strong>{safeIndex + 1}</strong> / {deck.length}
+            Card <strong>{safeIndex + 1}</strong> / {deck.length}
           </span>
           <span className="progress-percentage">{progressPercent}%</span>
         </div>
@@ -228,8 +206,8 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
           type="button"
           className="stage-nav-btn prev-stage-btn"
           onClick={handlePrev}
-          title="Thẻ trước (phím ← hoặc K)"
-          aria-label="Thẻ trước"
+          title="Previous card (← or K)"
+          aria-label="Previous card"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6" />
@@ -241,7 +219,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
           onClick={handleFlip}
           role="button"
           tabIndex={0}
-          aria-label="Nhấn để lật thẻ"
+          aria-label="Click to flip card"
         >
           <div className="vocab-card-inner">
             {/* Front Side: Japanese (Kanji / Kana) */}
@@ -252,9 +230,9 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
                   type="button"
                   className="card-audio-btn"
                   onClick={handleSpeak}
-                  title="Nghe phát âm tiếng Nhật 3 lần (phím R)"
+                  title="Pronounce Japanese 3 times (press R)"
                 >
-                  🔊 Nghe (x3)
+                  🔊 Audio (3x)
                 </button>
               </div>
 
@@ -278,7 +256,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
               </div>
 
               <div className="card-footer-hint">
-                <span>Chạm thẻ hoặc phím <kbd>Space</kbd> để xem nghĩa</span>
+                <span>Tap card or press <kbd>Space</kbd> to flip</span>
               </div>
             </div>
 
@@ -290,9 +268,9 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
                   type="button"
                   className="card-audio-btn"
                   onClick={handleSpeak}
-                  title="Nghe lại phát âm 3 lần (phím R)"
+                  title="Pronounce again 3 times (press R)"
                 >
-                  🔊 Nghe (x3)
+                  🔊 Audio (3x)
                 </button>
               </div>
 
@@ -310,7 +288,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
 
                 {currentItem.han_viet && (
                   <div className="back-hanviet-highlight">
-                    <span className="badge-title">Âm Hán-Việt:</span>
+                    <span className="badge-title">Hán-Việt:</span>
                     <span className="badge-body">{currentItem.han_viet}</span>
                   </div>
                 )}
@@ -333,7 +311,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
               </div>
 
               <div className="card-footer-hint">
-                <span>Chạm thẻ hoặc phím <kbd>Space</kbd> để lật lại</span>
+                <span>Tap card or press <kbd>Space</kbd> to flip back</span>
               </div>
             </div>
           </div>
@@ -343,8 +321,8 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
           type="button"
           className="stage-nav-btn next-stage-btn"
           onClick={handleNext}
-          title="Thẻ tiếp theo (phím → hoặc J)"
-          aria-label="Thẻ tiếp theo"
+          title="Next card (→ or J)"
+          aria-label="Next card"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 18 15 12 9 6" />
@@ -354,8 +332,8 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
 
       {/* Keyboard shortcuts reminder */}
       <div className="flashcard-shortcuts-legend">
-        <span>Phím tắt:</span>
-        <code>Space</code> lật thẻ &bull; <code>&larr;</code> hoặc <code>K</code> lùi &bull; <code>&rarr;</code> hoặc <code>J</code> tiến &bull; <code>R</code> phát âm (x3)
+        <span>Shortcuts:</span>
+        <code>Space</code> flip &bull; <code>&larr;</code> or <code>K</code> prev &bull; <code>&rarr;</code> or <code>J</code> next &bull; <code>R</code> audio (3x)
       </div>
     </div>
   );

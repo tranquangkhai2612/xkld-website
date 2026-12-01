@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={() => setActiveTab('vocab')}
         >
           <span className="tab-kanji">語</span>
-          <span className="tab-title">Từ vựng Đông Du</span>
+          <span className="tab-title">Dong Du Vocab</span>
         </button>
         <button
           type="button"
