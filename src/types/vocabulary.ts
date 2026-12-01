@@ -35,6 +35,6 @@ export interface DongDuLesson {
   vocabulary: DongDuVocabItem[];
 }
 
-export type VocabStudyMode = 'flashcard' | 'quiz' | 'list' | 'numbers';
+export type VocabStudyMode = 'quiz' | 'list' | 'numbers';
 
 export type VocabQuizType = 'ja_to_vi' | 'vi_to_ja' | 'kanji_hanviet' | 'typing';

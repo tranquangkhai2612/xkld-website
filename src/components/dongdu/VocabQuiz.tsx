@@ -107,6 +107,8 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [showCardInfo, setShowCardInfo] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(true);
   const [typingInput, setTypingInput] = useState('');
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [streak, setStreak] = useState(0);
@@ -134,6 +136,7 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
       setIsAnswered(false);
       setSelectedOptionId(null);
       setIsCorrect(false);
+      setShowCardInfo(false);
       setTypingInput('');
       setQuestionData(buildQuestion(pool, type));
     },
@@ -158,6 +161,19 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
       typingInputRef.current.focus();
     }
   }, [quizType, isAnswered, currentQuestionItem]);
+
+  // Auto-pronounce 3 times when a new Japanese-prompt question appears
+  useEffect(() => {
+    if (!currentQuestionItem || !autoSpeak) return;
+    if (quizType !== 'ja_to_vi' && quizType !== 'kanji_hanviet') return;
+
+    const textToSpeak = currentQuestionItem.kana || currentQuestionItem.kanji || '';
+    soundFx.speakJapaneseRepeated(textToSpeak, 3);
+
+    return () => {
+      soundFx.cancelSpeech();
+    };
+  }, [currentQuestionItem, quizType, autoSpeak]);
 
   const handleSelectOption = (option: QuizOption) => {
     if (isAnswered || !currentQuestionItem) return;
@@ -259,13 +275,13 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
   if (!currentQuestionItem || currentPool.length === 0) {
     return (
       <div className="vocab-empty-state">
-        <p>Không có đủ từ vựng phù hợp cho bài thi này. Hãy chọn danh mục khác hoặc "Tất cả bài học".</p>
+        <p>Not enough vocabulary in this category for this quiz mode. Try another category or "All categories".</p>
         <button
           type="button"
           className="zen-btn-primary"
           onClick={() => handleSelectCategory('all')}
         >
-          Chọn tất cả bài học
+          Show all categories
         </button>
       </div>
     );
@@ -276,28 +292,28 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
       {/* Quiz Top Controls */}
       <div className="quiz-header-toolbar">
         {/* Quiz Type Selector */}
-        <div className="quiz-type-selector" role="group" aria-label="Chọn hình thức luyện tập">
+        <div className="quiz-type-selector" role="group" aria-label="Select practice mode">
           <button
             type="button"
             className={`quiz-type-btn ${quizType === 'ja_to_vi' ? 'active' : ''}`}
             onClick={() => handleSelectQuizType('ja_to_vi')}
-            title="Nhìn chữ Nhật, chọn nghĩa tiếng Việt"
+            title="See Japanese, choose meaning"
           >
-            Nhật &rarr; Việt
+            JA &rarr; VI
           </button>
           <button
             type="button"
             className={`quiz-type-btn ${quizType === 'vi_to_ja' ? 'active' : ''}`}
             onClick={() => handleSelectQuizType('vi_to_ja')}
-            title="Nhìn tiếng Việt, chọn từ tiếng Nhật"
+            title="See meaning, choose Japanese"
           >
-            Việt &rarr; Nhật
+            VI &rarr; JA
           </button>
           <button
             type="button"
             className={`quiz-type-btn ${quizType === 'kanji_hanviet' ? 'active' : ''}`}
             onClick={() => handleSelectQuizType('kanji_hanviet')}
-            title="Đặc sản Đông Du: Luyện Kanji và Hán-Việt"
+            title="Practice Kanji and Sino-Vietnamese (Hán-Việt)"
           >
             Kanji &harr; Hán-Việt
           </button>
@@ -305,20 +321,34 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
             type="button"
             className={`quiz-type-btn ${quizType === 'typing' ? 'active' : ''}`}
             onClick={() => handleSelectQuizType('typing')}
-            title="Gõ Kana hoặc Romaji"
+            title="Type Kana or Romaji"
           >
-            Gõ từ vựng
+            Typing
           </button>
         </div>
 
-        {/* Category Filter */}
+        {/* Category Filter & Auto-speak */}
         <div className="quiz-category-filter">
+          <button
+            type="button"
+            className={`toggle-pill ${autoSpeak ? 'active' : ''}`}
+            onClick={() => {
+              const next = !autoSpeak;
+              setAutoSpeak(next);
+              if (!next) {
+                soundFx.cancelSpeech();
+              }
+            }}
+            title="Auto-pronounce 3 times on new word"
+          >
+            {autoSpeak ? '🔊 Auto-speak (3x)' : '🔈 Auto-speak: Off'}
+          </button>
           <select
             className="filter-select"
             value={selectedCategory}
             onChange={(e) => handleSelectCategory(e.target.value)}
           >
-            <option value="all">Tất cả bài học ({vocabList.length} từ)</option>
+            <option value="all">All categories ({vocabList.length} words)</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name_vi}
@@ -332,11 +362,11 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
       <div className="quiz-stats-bar">
         <div className="quiz-stat-pill">
           <span className="flame-icon">🔥</span>
-          <span>Chuỗi đúng: <strong>{streak}</strong></span>
-          <span className="best-streak-sub">(Kỷ lục: {bestStreak})</span>
+          <span>Streak: <strong>{streak}</strong></span>
+          <span className="best-streak-sub">(Best: {bestStreak})</span>
         </div>
         <div className="quiz-stat-pill">
-          <span>Đã làm: <strong>{score.correct}/{score.total}</strong></span>
+          <span>Score: <strong>{score.correct}/{score.total}</strong></span>
           {score.total > 0 && (
             <span className="accuracy-rate">
               ({Math.round((score.correct / score.total) * 100)}%)
@@ -347,60 +377,102 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
 
       {/* Main Question Card */}
       <div className="quiz-question-card">
-        <div className="question-prompt-header">
-          {quizType === 'ja_to_vi' && 'Chọn nghĩa tiếng Việt của từ sau:'}
-          {quizType === 'vi_to_ja' && 'Chọn từ tiếng Nhật tương ứng:'}
-          {quizType === 'kanji_hanviet' && 'Chọn âm Hán-Việt của chữ Hán sau:'}
-          {quizType === 'typing' && 'Gõ từ tiếng Nhật (Kana hoặc Romaji):'}
-        </div>
+        {/* Prompt content — click card to toggle flashcard info */}
+        <div
+          className={`question-display-target clickable-card-target ${showCardInfo ? 'showing-info' : ''}`}
+          onClick={() => setShowCardInfo((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setShowCardInfo((prev) => !prev);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          title={showCardInfo ? 'Click to hide word info' : 'Click to show word info'}
+        >
+          {showCardInfo ? (
+            <div className="dojo-flashcard-reveal">
+              <div className="reveal-jp-row">
+                <span className="reveal-kana">{currentQuestionItem.kana}</span>
+                {currentQuestionItem.kanji && (
+                  <span className="reveal-kanji">({currentQuestionItem.kanji})</span>
+                )}
+              </div>
 
-        {/* Prompt content */}
-        <div className="question-display-target">
-          {quizType === 'ja_to_vi' && (
-            <div className="target-japanese">
-              {currentQuestionItem.kanji ? (
-                <>
-                  <div className="target-furigana">{currentQuestionItem.kana}</div>
-                  <div className="target-kanji-big">{currentQuestionItem.kanji}</div>
-                </>
-              ) : (
-                <div className="target-kana-big">{currentQuestionItem.kana}</div>
-              )}
-              <div className="target-romaji-sub">{currentQuestionItem.romaji}</div>
-            </div>
-          )}
+              <div className="reveal-meaning">{currentQuestionItem.vietnamese}</div>
 
-          {quizType === 'vi_to_ja' && (
-            <div className="target-vietnamese-big">
-              {currentQuestionItem.vietnamese}
-              {currentQuestionItem.notes && (
-                <div className="target-hint-note">({currentQuestionItem.notes})</div>
-              )}
-            </div>
-          )}
-
-          {quizType === 'kanji_hanviet' && (
-            <div className="target-kanji-hanviet-view">
-              <div className="target-kanji-big">{currentQuestionItem.kanji}</div>
-              <div className="target-furigana">{currentQuestionItem.kana}</div>
-              <div className="target-vi-hint">Nghĩa: {currentQuestionItem.vietnamese}</div>
-            </div>
-          )}
-
-          {quizType === 'typing' && (
-            <div className="target-vietnamese-big">
-              {currentQuestionItem.vietnamese}
               {currentQuestionItem.han_viet && (
-                <div className="target-hanviet-sub">Hán-Việt: {currentQuestionItem.han_viet}</div>
+                <div className="reveal-hanviet">
+                  <span className="badge-title">Hán-Việt:</span>
+                  <span className="badge-body">{currentQuestionItem.han_viet}</span>
+                </div>
               )}
+
+              {currentQuestionItem.notes && (
+                <div className="reveal-notes">💡 {currentQuestionItem.notes}</div>
+              )}
+
+              <div className="reveal-meta-row">
+                {currentQuestionItem.part_of_speech && (
+                  <span className="meta-chip">{currentQuestionItem.part_of_speech}</span>
+                )}
+                {currentQuestionItem.politeness && (
+                  <span className="meta-chip">{currentQuestionItem.politeness}</span>
+                )}
+              </div>
             </div>
+          ) : (
+            <>
+              {quizType === 'ja_to_vi' && (
+                <div className="target-japanese">
+                  {currentQuestionItem.kanji ? (
+                    <>
+                      <div className="target-furigana">{currentQuestionItem.kana}</div>
+                      <div className="target-kanji-big">{currentQuestionItem.kanji}</div>
+                    </>
+                  ) : (
+                    <div className="target-kana-big">{currentQuestionItem.kana}</div>
+                  )}
+                </div>
+              )}
+
+              {quizType === 'vi_to_ja' && (
+                <div className="target-vietnamese-big">
+                  {currentQuestionItem.vietnamese}
+                  {currentQuestionItem.notes && (
+                    <div className="target-hint-note">({currentQuestionItem.notes})</div>
+                  )}
+                </div>
+              )}
+
+              {quizType === 'kanji_hanviet' && (
+                <div className="target-kanji-hanviet-view">
+                  <div className="target-kanji-big">{currentQuestionItem.kanji}</div>
+                  <div className="target-furigana">{currentQuestionItem.kana}</div>
+                  <div className="target-vi-hint">{currentQuestionItem.vietnamese}</div>
+                </div>
+              )}
+
+              {quizType === 'typing' && (
+                <div className="target-vietnamese-big">
+                  {currentQuestionItem.vietnamese}
+                  {currentQuestionItem.han_viet && (
+                    <div className="target-hanviet-sub">Hán-Việt: {currentQuestionItem.han_viet}</div>
+                  )}
+                </div>
+              )}
+            </>
           )}
 
           <button
             type="button"
             className="quiz-speak-prompt-btn"
-            onClick={() => soundFx.speakJapanese(currentQuestionItem.kanji || currentQuestionItem.kana)}
-            title="Nghe phát âm"
+            onClick={(e) => {
+              e.stopPropagation();
+              soundFx.speakJapaneseRepeated(currentQuestionItem.kana || currentQuestionItem.kanji || '', 3);
+            }}
+            title="Pronounce 3 times"
           >
             🔊
           </button>
@@ -497,7 +569,7 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
                 className="zen-btn-primary next-question-btn"
                 onClick={() => generateNextQuestion()}
               >
-                Câu tiếp theo &rarr;
+                Next question &rarr;
               </button>
             </div>
           </div>

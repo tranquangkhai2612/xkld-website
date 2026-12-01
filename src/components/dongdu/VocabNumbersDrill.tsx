@@ -74,48 +74,81 @@ export const VocabNumbersDrill: React.FC<VocabNumbersDrillProps> = ({ vocabList 
             </div>
           )}
 
-          <div className="numbers-grid">
-            {activeNumbersList.map((item) => {
-              const isSpecial = specialNumberIds.includes(item.id);
+          <div className="vocab-table-wrapper">
+            <table className="vocab-table">
+              <thead>
+                <tr>
+                  <th className="col-idx">#</th>
+                  <th>Value</th>
+                  <th className="col-kana">Hiragana / Kana</th>
+                  <th className="col-kanji">Kanji</th>
+                  <th className="col-hanviet">Hán-Việt</th>
+                  <th className="col-meaning">Notes</th>
+                  <th className="col-audio" aria-label="Audio" />
+                </tr>
+              </thead>
+              <tbody>
+                {activeNumbersList.map((item, idx) => {
+                  const isSpecial = specialNumberIds.includes(item.id);
+                  const speakTarget = item.kana.split('/')[0].trim();
 
-              return (
-                <div
-                  key={item.id}
-                  className={`number-card ${isSpecial ? 'highlight-special' : ''}`}
-                  onClick={() => handleSpeak(item.kana.split('/')[0].trim())}
-                  role="button"
-                  tabIndex={0}
-                  title="Nhấn để nghe phát âm"
-                >
-                  <div className="number-card-top">
-                    <span className="num-numeric-val">
-                      {item.value !== undefined ? item.value.toLocaleString('vi-VN') : item.vietnamese}
-                    </span>
-                    <button
-                      type="button"
-                      className="num-audio-mini"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSpeak(item.kana.split('/')[0].trim());
-                      }}
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`vocab-table-row clickable-row ${isSpecial ? 'row-highlight-special' : ''}`}
+                      onClick={() => handleSpeak(speakTarget)}
+                      title="Click to hear pronunciation"
                     >
-                      🔊
-                    </button>
-                  </div>
-
-                  <div className="number-kanji">{item.kanji}</div>
-                  <div className="number-kana">{item.kana}</div>
-                  <div className="number-romaji">{item.romaji}</div>
-                  {item.han_viet && (
-                    <div className="number-hanviet">{item.han_viet}</div>
-                  )}
-
-                  {item.notes && (
-                    <div className="number-note-pill">{item.notes}</div>
-                  )}
-                </div>
-              );
-            })}
+                      <td className="col-idx">{idx + 1}</td>
+                      <td>
+                        <span className="table-value-badge">
+                          {item.value !== undefined ? item.value.toLocaleString('vi-VN') : item.vietnamese}
+                        </span>
+                        {isSpecial && <span className="special-rule-dot" title="Special pronunciation" />}
+                      </td>
+                      <td className="col-kana">
+                        <span className="table-kana-text">{item.kana}</span>
+                      </td>
+                      <td className="col-kanji">
+                        {item.kanji ? (
+                          <span className="table-kanji-text">{item.kanji}</span>
+                        ) : (
+                          <span className="table-empty-dash">—</span>
+                        )}
+                      </td>
+                      <td className="col-hanviet">
+                        {item.han_viet ? (
+                          <span className="table-hanviet-badge">{item.han_viet}</span>
+                        ) : (
+                          <span className="table-empty-dash">—</span>
+                        )}
+                      </td>
+                      <td className="col-meaning">
+                        {item.notes ? (
+                          <div className="table-note-text">{item.notes}</div>
+                        ) : (
+                          <span className="table-empty-dash">—</span>
+                        )}
+                      </td>
+                      <td className="col-audio">
+                        <button
+                          type="button"
+                          className="item-speak-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSpeak(speakTarget);
+                          }}
+                          title="Listen to pronunciation"
+                          aria-label={`Pronounce ${item.kana}`}
+                        >
+                          🔊
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -153,49 +186,79 @@ export const VocabNumbersDrill: React.FC<VocabNumbersDrillProps> = ({ vocabList 
             </div>
           )}
 
-          <div className="ages-cards-grid">
-            {activeCountersList.map((item) => {
-              const isSpecial = specialCounterIds.includes(item.id);
+          <div className="vocab-table-wrapper">
+            <table className="vocab-table">
+              <thead>
+                <tr>
+                  <th className="col-idx">#</th>
+                  <th>Meaning</th>
+                  <th className="col-kana">Hiragana / Kana</th>
+                  <th className="col-kanji">Kanji</th>
+                  <th className="col-hanviet">Hán-Việt</th>
+                  <th className="col-meaning">Notes</th>
+                  <th className="col-audio" aria-label="Audio" />
+                </tr>
+              </thead>
+              <tbody>
+                {activeCountersList.map((item, idx) => {
+                  const isSpecial = specialCounterIds.includes(item.id);
+                  const speakTarget = item.kana.split('/')[0].trim();
 
-              return (
-                <div
-                  key={item.id}
-                  className={`age-card ${isSpecial ? 'special-rendaku' : ''}`}
-                  onClick={() => handleSpeak(item.kana.split('/')[0].trim())}
-                  role="button"
-                  tabIndex={0}
-                  title="Nhấn để nghe phát âm"
-                >
-                  <div className="age-card-header">
-                    <span className="age-vietnamese-title">{item.vietnamese}</span>
-                    <button
-                      type="button"
-                      className="num-audio-mini"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSpeak(item.kana.split('/')[0].trim());
-                      }}
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`vocab-table-row clickable-row ${isSpecial ? 'row-highlight-rendaku' : ''}`}
+                      onClick={() => handleSpeak(speakTarget)}
+                      title="Click to hear pronunciation"
                     >
-                      🔊
-                    </button>
-                  </div>
-
-                  <div className="age-kanji-big">{item.kanji || item.kana}</div>
-                  <div className="age-kana-pronounce">{item.kana}</div>
-                  <div className="age-romaji-sub">{item.romaji}</div>
-
-                  {item.han_viet && (
-                    <div className="age-hanviet-sub">Hán-Việt: {item.han_viet}</div>
-                  )}
-
-                  {item.notes && (
-                    <div className="age-alert-note">
-                      💡 {item.notes}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                      <td className="col-idx">{idx + 1}</td>
+                      <td>
+                        <span className="table-meaning-text">{item.vietnamese}</span>
+                        {isSpecial && <span className="special-rule-dot rendaku" title="Sound change (Rendaku / Sokuon)" />}
+                      </td>
+                      <td className="col-kana">
+                        <span className="table-kana-text">{item.kana}</span>
+                      </td>
+                      <td className="col-kanji">
+                        {item.kanji ? (
+                          <span className="table-kanji-text">{item.kanji}</span>
+                        ) : (
+                          <span className="table-empty-dash">—</span>
+                        )}
+                      </td>
+                      <td className="col-hanviet">
+                        {item.han_viet ? (
+                          <span className="table-hanviet-badge">{item.han_viet}</span>
+                        ) : (
+                          <span className="table-empty-dash">—</span>
+                        )}
+                      </td>
+                      <td className="col-meaning">
+                        {item.notes ? (
+                          <div className="table-note-text">{item.notes}</div>
+                        ) : (
+                          <span className="table-empty-dash">—</span>
+                        )}
+                      </td>
+                      <td className="col-audio">
+                        <button
+                          type="button"
+                          className="item-speak-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSpeak(speakTarget);
+                          }}
+                          title="Listen to pronunciation"
+                          aria-label={`Pronounce ${item.kana}`}
+                        >
+                          🔊
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

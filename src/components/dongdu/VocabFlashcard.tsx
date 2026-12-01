@@ -7,6 +7,7 @@ interface VocabFlashcardProps {
   categories: DongDuCategory[];
   selectedCategory: string;
   onSelectCategory: (catId: string) => void;
+  hideCategoryFilter?: boolean;
 }
 
 function shuffleDeck(items: DongDuVocabItem[]): DongDuVocabItem[] {
@@ -23,6 +24,7 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
   categories,
   selectedCategory,
   onSelectCategory,
+  hideCategoryFilter = false,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -38,14 +40,18 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
     return shuffleDeck(initial.length > 0 ? initial : vocabList);
   });
 
-  const handleSelectCategory = (catId: string) => {
-    onSelectCategory(catId);
-    const items = catId === 'all'
+  // Re-shuffle deck when selectedCategory or vocabList changes from parent
+  useEffect(() => {
+    const items = selectedCategory === 'all'
       ? vocabList
-      : vocabList.filter((v) => v.category === catId);
+      : vocabList.filter((v) => v.category === selectedCategory);
     setDeck(shuffleDeck(items.length > 0 ? items : vocabList));
     setCurrentIndex(0);
     setIsFlipped(false);
+  }, [vocabList, selectedCategory]);
+
+  const handleSelectCategory = (catId: string) => {
+    onSelectCategory(catId);
   };
 
   const safeIndex = currentIndex >= deck.length ? 0 : currentIndex;
@@ -129,26 +135,28 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({
   return (
     <div className="vocab-flashcard-container">
       {/* Top Filter and Controls Bar */}
-      <div className="flashcard-toolbar">
-        <div className="category-selector-group">
-          <label htmlFor="vocab-category-select" className="filter-label">Category:</label>
-          <select
-            id="vocab-category-select"
-            className="filter-select"
-            value={selectedCategory}
-            onChange={(e) => handleSelectCategory(e.target.value)}
-          >
-            <option value="all">All categories ({vocabList.length} words)</option>
-            {categories.map((c) => {
-              const count = vocabList.filter((v) => v.category === c.id).length;
-              return (
-                <option key={c.id} value={c.id}>
-                  {c.name_vi} ({count})
-                </option>
-              );
-            })}
-          </select>
-        </div>
+      <div className={`flashcard-toolbar ${hideCategoryFilter ? 'compact-right' : ''}`}>
+        {!hideCategoryFilter && (
+          <div className="category-selector-group">
+            <label htmlFor="vocab-category-select" className="filter-label">Category:</label>
+            <select
+              id="vocab-category-select"
+              className="filter-select"
+              value={selectedCategory}
+              onChange={(e) => handleSelectCategory(e.target.value)}
+            >
+              <option value="all">All categories ({vocabList.length} words)</option>
+              {categories.map((c) => {
+                const count = vocabList.filter((v) => v.category === c.id).length;
+                return (
+                  <option key={c.id} value={c.id}>
+                    {c.name_vi} ({count})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
 
         <div className="flashcard-toggles">
           <button

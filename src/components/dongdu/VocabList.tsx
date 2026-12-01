@@ -43,7 +43,7 @@ export const VocabList: React.FC<VocabListProps> = ({
   }, [vocabList, selectedCategory, searchQuery]);
 
   const handleSpeak = (item: DongDuVocabItem) => {
-    soundFx.speakJapanese(item.kanji || item.kana);
+    soundFx.speakJapanese(item.kana || item.kanji || '');
   };
 
   return (
@@ -58,7 +58,7 @@ export const VocabList: React.FC<VocabListProps> = ({
           <input
             type="text"
             className="vocab-search-input"
-            placeholder="Tìm theo tiếng Việt, Kana, Kanji, Romaji hoặc Hán-Việt..."
+            placeholder="Search by meaning, Kana, Kanji, Romaji, or Hán-Việt..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -67,7 +67,7 @@ export const VocabList: React.FC<VocabListProps> = ({
               type="button"
               className="search-clear-btn"
               onClick={() => setSearchQuery('')}
-              title="Xóa tìm kiếm"
+              title="Clear search"
             >
               ✕
             </button>
@@ -81,7 +81,7 @@ export const VocabList: React.FC<VocabListProps> = ({
             className={`cat-pill-btn ${selectedCategory === 'all' ? 'active' : ''}`}
             onClick={() => onSelectCategory('all')}
           >
-            Tất cả <span className="cat-count">({vocabList.length})</span>
+            All <span className="cat-count">({vocabList.length})</span>
           </button>
           {categories.map((c) => {
             const count = vocabList.filter((v) => v.category === c.id).length;
@@ -101,13 +101,13 @@ export const VocabList: React.FC<VocabListProps> = ({
 
       {/* Result stats summary */}
       <div className="vocab-result-summary">
-        <span>Hiển thị <strong>{filteredList.length}</strong> / {vocabList.length} từ vựng</span>
+        <span>Showing <strong>{filteredList.length}</strong> / {vocabList.length} words</span>
       </div>
 
-      {/* Grid of Vocabulary Cards */}
+      {/* Vocabulary Table */}
       {filteredList.length === 0 ? (
         <div className="vocab-empty-state">
-          <p>Không tìm thấy từ vựng nào khớp với từ khóa "{searchQuery}".</p>
+          <p>No vocabulary found matching "{searchQuery}".</p>
           <button
             type="button"
             className="zen-btn-secondary"
@@ -116,72 +116,64 @@ export const VocabList: React.FC<VocabListProps> = ({
               onSelectCategory('all');
             }}
           >
-            Xóa bộ lọc
+            Clear filters
           </button>
         </div>
       ) : (
-        <div className="vocab-grid-list">
-          {filteredList.map((item) => {
-            const catObj = categories.find((c) => c.id === item.category);
-
-            return (
-              <div key={item.id} className="vocab-item-card">
-                <div className="vocab-item-top">
-                  <div className="vocab-item-japanese">
+        <div className="vocab-table-wrapper">
+          <table className="vocab-table">
+            <thead>
+              <tr>
+                <th className="col-idx">#</th>
+                <th className="col-kana">Hiragana / Kana</th>
+                <th className="col-kanji">Kanji</th>
+                <th className="col-hanviet">Hán-Việt</th>
+                <th className="col-meaning">Meaning</th>
+                <th className="col-audio" aria-label="Audio" />
+              </tr>
+            </thead>
+            <tbody>
+              {filteredList.map((item, idx) => (
+                <tr key={item.id} className="vocab-table-row">
+                  <td className="col-idx">{idx + 1}</td>
+                  <td className="col-kana">
+                    <span className="table-kana-text">{item.kana}</span>
+                  </td>
+                  <td className="col-kanji">
                     {item.kanji ? (
-                      <div className="kanji-with-furigana">
-                        <span className="item-furigana">{item.kana}</span>
-                        <span className="item-kanji">{item.kanji}</span>
-                      </div>
+                      <span className="table-kanji-text">{item.kanji}</span>
                     ) : (
-                      <div className="item-kana-only">{item.kana}</div>
+                      <span className="table-empty-dash">—</span>
                     )}
-                    <div className="item-romaji">{item.romaji}</div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="item-speak-btn"
-                    onClick={() => handleSpeak(item)}
-                    title="Nghe phát âm"
-                  >
-                    🔊
-                  </button>
-                </div>
-
-                <div className="vocab-item-body">
-                  <div className="item-vietnamese-meaning">
-                    {item.vietnamese}
-                  </div>
-
-                  {item.han_viet && (
-                    <div className="item-hanviet-tag">
-                      <span className="hv-label">Hán-Việt:</span>
-                      <span className="hv-value">{item.han_viet}</span>
-                    </div>
-                  )}
-
-                  {item.notes && (
-                    <div className="item-note-row">
-                      <span className="note-bulb">💡</span>
-                      <span className="note-content">{item.notes}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="vocab-item-footer">
-                  <span className="footer-cat-badge">
-                    {catObj?.name_vi || item.category}
-                  </span>
-                  {item.politeness && item.politeness !== 'standard' && (
-                    <span className={`footer-politeness-badge ${item.politeness}`}>
-                      {item.politeness === 'polite' ? 'Lịch sự' : item.politeness === 'formal' ? 'Trang trọng' : item.politeness}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                  </td>
+                  <td className="col-hanviet">
+                    {item.han_viet ? (
+                      <span className="table-hanviet-badge">{item.han_viet}</span>
+                    ) : (
+                      <span className="table-empty-dash">—</span>
+                    )}
+                  </td>
+                  <td className="col-meaning">
+                    <div className="table-meaning-text">{item.vietnamese}</div>
+                    {item.notes && (
+                      <div className="table-note-text">{item.notes}</div>
+                    )}
+                  </td>
+                  <td className="col-audio">
+                    <button
+                      type="button"
+                      className="item-speak-btn"
+                      onClick={() => handleSpeak(item)}
+                      title="Listen to pronunciation"
+                      aria-label={`Pronounce ${item.kana}`}
+                    >
+                      🔊
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

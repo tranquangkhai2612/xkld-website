@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type { VocabStudyMode } from '../../types/vocabulary';
 import { DONGDU_LESSONS, getLesson } from '../../data/dongduData';
-import { VocabFlashcard } from './VocabFlashcard';
 import { VocabQuiz } from './VocabQuiz';
 import { VocabList } from './VocabList';
 import { VocabNumbersDrill } from './VocabNumbersDrill';
@@ -9,7 +8,7 @@ import './dongdu.css';
 
 export const DongDuVocabView: React.FC = () => {
   const [selectedLessonNum, setSelectedLessonNum] = useState<number>(1);
-  const [activeStudyMode, setActiveStudyMode] = useState<VocabStudyMode>('flashcard');
+  const [activeStudyMode, setActiveStudyMode] = useState<VocabStudyMode>('quiz');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const currentLesson = getLesson(selectedLessonNum);
@@ -17,11 +16,6 @@ export const DongDuVocabView: React.FC = () => {
   const hasBasicNumbers = categoryIds.has('numbers') || categoryIds.has('age_counters');
   const hasLargeNumbers = categoryIds.has('numbers_large') || categoryIds.has('floor_counters');
   const hasNumbersDrill = hasBasicNumbers || hasLargeNumbers;
-
-  const totalVocabCount = DONGDU_LESSONS.reduce(
-    (sum, l) => sum + l.vocabulary.length,
-    0
-  );
 
   const handleSelectLesson = (lessonNum: number) => {
     const nextLesson = getLesson(lessonNum);
@@ -35,7 +29,7 @@ export const DongDuVocabView: React.FC = () => {
     setSelectedLessonNum(lessonNum);
     setSelectedCategory('all');
     if (!nextHasDrill && activeStudyMode === 'numbers') {
-      setActiveStudyMode('flashcard');
+      setActiveStudyMode('quiz');
     }
   };
 
@@ -44,16 +38,6 @@ export const DongDuVocabView: React.FC = () => {
       <div className="dongdu-vocab-layout">
         {/* Left Sidebar: List of Lesson Cards */}
         <aside className="dongdu-lessons-sidebar" aria-label="Lesson list">
-          <div className="sidebar-header">
-            <div className="sidebar-title-row">
-              <span className="sidebar-icon">📚</span>
-              <h3 className="sidebar-title">Dong Du Lessons</h3>
-            </div>
-            <p className="sidebar-subtitle">
-              {DONGDU_LESSONS.length} lessons &bull; {totalVocabCount} words
-            </p>
-          </div>
-
           <div className="lesson-cards-list" role="tablist" aria-label="Select lesson">
             {DONGDU_LESSONS.map((lesson) => {
               const isSelected = lesson.metadata.lesson === selectedLessonNum;
@@ -71,34 +55,14 @@ export const DongDuVocabView: React.FC = () => {
                       <span className="lesson-tag-pill">Lesson {lesson.metadata.lesson}</span>
                       <span className="lesson-jp-badge">第{lesson.metadata.lesson}課</span>
                     </div>
-                    {isSelected ? (
-                      <span className="lesson-active-indicator">
-                        <span className="indicator-dot" /> Active
-                      </span>
-                    ) : (
-                      <span className="lesson-word-counter">{lesson.vocabulary.length} words</span>
-                    )}
+                    <span className="lesson-word-counter">{lesson.vocabulary.length} words</span>
                   </div>
 
-                  <h4 className="lesson-card-heading">{lesson.metadata.title}</h4>
-
-                  <div className="lesson-card-subinfo">
-                    <span className="lesson-sub-level">{lesson.metadata.level}</span>
-                    <span className="lesson-sub-cats">{lesson.categories.length} topics</span>
-                  </div>
-
-                  <div className="lesson-card-category-chips">
-                    {lesson.categories.slice(0, 3).map((cat) => (
-                      <span key={cat.id} className="category-mini-chip">
-                        {cat.name_vi.split('&')[0].trim()}
-                      </span>
-                    ))}
-                    {lesson.categories.length > 3 && (
-                      <span className="category-mini-chip more">
-                        +{lesson.categories.length - 3}
-                      </span>
-                    )}
-                  </div>
+                  <h4 className="lesson-card-heading">
+                    {lesson.metadata.title
+                      .replace(/^Từ vựng Tiếng Nhật\s*/i, '')
+                      .replace(/\s*\(Nhật ngữ Đông Du\)$/i, '')}
+                  </h4>
                 </button>
               );
             })}
@@ -109,15 +73,6 @@ export const DongDuVocabView: React.FC = () => {
         <section className="dongdu-main-panel" aria-label="Lesson content">
           {/* Sub Navigation Modes */}
           <div className="vocab-subnav" role="tablist">
-            <button
-              type="button"
-              className={`vocab-subnav-btn ${activeStudyMode === 'flashcard' ? 'active' : ''}`}
-              onClick={() => setActiveStudyMode('flashcard')}
-            >
-              <span className="subnav-icon">🎴</span>
-              <span className="subnav-text">Flashcards</span>
-            </button>
-
             <button
               type="button"
               className={`vocab-subnav-btn ${activeStudyMode === 'quiz' ? 'active' : ''}`}
@@ -152,16 +107,6 @@ export const DongDuVocabView: React.FC = () => {
 
           {/* Active Sub-Mode View */}
           <div className="vocab-mode-body">
-            {activeStudyMode === 'flashcard' && (
-              <VocabFlashcard
-                key={currentLesson.metadata.lesson}
-                vocabList={currentLesson.vocabulary}
-                categories={currentLesson.categories}
-                selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
-              />
-            )}
-
             {activeStudyMode === 'quiz' && (
               <VocabQuiz
                 key={currentLesson.metadata.lesson}
