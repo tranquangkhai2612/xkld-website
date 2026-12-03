@@ -23,20 +23,26 @@
   --text-inverse: #FFFFFF;
 
   /* Modern Vibrant Accent Palette (Zen Matcha Emerald) */
-  --accent-primary: #059669;        /* Deep Zen Matcha Emerald */
-  --accent-primary-hover: #047857;  /* Forest Matcha Hover */
-  --accent-primary-soft: #ECFDF5;   /* Crisp Mint / Matcha Wash */
+  --accent-primary: #059669;
+  /* Deep Zen Matcha Emerald */
+  --accent-primary-hover: #047857;
+  /* Forest Matcha Hover */
+  --accent-primary-soft: #ECFDF5;
+  /* Crisp Mint / Matcha Wash */
   --accent-primary-glow: rgba(5, 150, 105, 0.22);
 
-  --accent-vermilion: #E11D48;      /* Vibrant Rose / Crimson */
+  --accent-vermilion: #E11D48;
+  /* Vibrant Rose / Crimson */
   --accent-vermilion-soft: #FFF1F2;
   --accent-vermilion-glow: rgba(225, 29, 72, 0.2);
 
-  --accent-matcha: #10B981;         /* Crisp Emerald Green */
+  --accent-matcha: #10B981;
+  /* Crisp Emerald Green */
   --accent-matcha-soft: #ECFDF5;
   --accent-matcha-glow: rgba(16, 185, 129, 0.2);
 
-  --accent-gold: #F59E0B;           /* Modern Amber */
+  --accent-gold: #F59E0B;
+  /* Modern Amber */
   --accent-gold-soft: #FFFBEB;
 
   /* Modern Subtle Layered Shadows */
@@ -71,8 +77,10 @@
   --text-muted: #64748B;
   --text-inverse: #0B0F19;
 
-  --accent-primary: #10B981;        /* Luminous Matcha Emerald */
-  --accent-primary-hover: #34D399;  /* Mint Emerald Glow */
+  --accent-primary: #10B981;
+  /* Luminous Matcha Emerald */
+  --accent-primary-hover: #34D399;
+  /* Mint Emerald Glow */
   --accent-primary-soft: rgba(16, 185, 129, 0.15);
   --accent-primary-glow: rgba(16, 185, 129, 0.35);
 
@@ -115,13 +123,16 @@
 }
 
 /* Reset & Box Sizing */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html, body {
+html,
+body {
   min-height: 100vh;
   background-color: var(--bg-page);
   color: var(--text-primary);
@@ -182,41 +193,41 @@ button {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(248, 250, 252, 0.85);
+  background: rgba(248, 250, 252, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  padding: 18px 0 14px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 32px;
+  margin-bottom: 20px;
   transition: background 0.25s ease;
 }
 
 [data-theme='zen-dark'] .zen-header {
-  background: rgba(11, 15, 25, 0.85);
+  background: rgba(11, 15, 25, 0.88);
 }
 
-.header-top {
+.header-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   cursor: pointer;
   user-select: none;
 }
 
 /* Modern App Logo Icon (Gradient Squircle) */
-.modern-app-icon, .hanko-seal {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+.modern-app-icon,
+.hanko-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: linear-gradient(135deg, #059669 0%, #0D9488 100%);
   display: flex;
   align-items: center;
@@ -224,14 +235,15 @@ button {
   color: #FFFFFF;
   font-family: var(--font-kana);
   font-weight: 700;
-  font-size: 22px;
-  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.3);
+  font-size: 18px;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
   transform: none;
   border: 1px solid rgba(255, 255, 255, 0.25);
   transition: transform 0.2s var(--ease-modern), box-shadow 0.2s var(--ease-modern);
 }
 
-.brand:hover .modern-app-icon, .brand:hover .hanko-seal {
+.brand:hover .modern-app-icon,
+.brand:hover .hanko-seal {
   transform: translateY(-2px) scale(1.04);
   box-shadow: 0 12px 26px rgba(5, 150, 105, 0.4);
 }
@@ -244,13 +256,14 @@ button {
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.4px;
   color: var(--text-primary);
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
+  margin: 0;
 }
 
 .brand-sub {
@@ -347,8 +360,8 @@ button {
 
 /* Modern Icon Buttons */
 .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-full);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -369,17 +382,18 @@ button {
 /* Modern Segmented Navigation Tabs */
 .zen-nav {
   display: flex;
-  gap: 8px;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
 .nav-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 20px;
-  border-radius: var(--radius-md);
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   transition: all 0.2s var(--ease-modern);
 }
@@ -413,8 +427,15 @@ button {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Practice HUD */
@@ -490,7 +511,8 @@ button {
   margin-left: auto;
 }
 
-.row-filter-btn:hover, .row-filter-btn.open {
+.row-filter-btn:hover,
+.row-filter-btn.open {
   background: var(--bg-elevated);
   color: var(--accent-primary);
   border-color: var(--accent-primary);
@@ -515,8 +537,15 @@ button {
 }
 
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .filter-drawer-header {
@@ -627,9 +656,21 @@ button {
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-6px); }
-  40%, 80% { transform: translateX(6px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 
 /* Card Top Metadata */
@@ -981,7 +1022,8 @@ button {
   border: 1px solid var(--accent-matcha);
 }
 
-.feedback-banner.incorrect, .feedback-banner.revealed {
+.feedback-banner.incorrect,
+.feedback-banner.revealed {
   background: var(--accent-vermilion-soft);
   border: 1px solid var(--accent-vermilion);
 }
@@ -1007,12 +1049,14 @@ button {
   color: #FFFFFF;
 }
 
-.feedback-badge.incorrect, .feedback-badge.revealed {
+.feedback-badge.incorrect,
+.feedback-badge.revealed {
   background: var(--accent-vermilion);
   color: #FFFFFF;
 }
 
-.romaji-answer, .correct-reading {
+.romaji-answer,
+.correct-reading {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
@@ -1499,9 +1543,17 @@ button {
   border-radius: 50%;
 }
 
-.dot.mastered { background: var(--accent-matcha); }
-.dot.learning { background: var(--accent-gold); }
-.dot.untouched { background: var(--border-subtle); }
+.dot.mastered {
+  background: var(--accent-matcha);
+}
+
+.dot.learning {
+  background: var(--accent-gold);
+}
+
+.dot.untouched {
+  background: var(--border-subtle);
+}
 
 /* Troubled Callout */
 .troubled-callout-card {
@@ -1740,11 +1792,23 @@ button {
   border-radius: 4px;
 }
 
-.rate-badge.green { background: var(--accent-matcha-soft); color: var(--accent-matcha); }
-.rate-badge.yellow { background: var(--accent-gold-soft); color: var(--accent-gold); }
-.rate-badge.red { background: var(--accent-vermilion-soft); color: var(--accent-vermilion); }
+.rate-badge.green {
+  background: var(--accent-matcha-soft);
+  color: var(--accent-matcha);
+}
 
-.attempts-text, .untested-text {
+.rate-badge.yellow {
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+}
+
+.rate-badge.red {
+  background: var(--accent-vermilion-soft);
+  color: var(--accent-vermilion);
+}
+
+.attempts-text,
+.untested-text {
   color: var(--text-muted);
 }
 
@@ -1802,8 +1866,15 @@ button {
 }
 
 @keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .modal-close-btn {
@@ -2011,9 +2082,17 @@ button {
   font-weight: 800;
 }
 
-.stat-num.green { color: var(--accent-matcha); }
-.stat-num.yellow { color: var(--accent-gold); }
-.stat-num.red { color: var(--accent-vermilion); }
+.stat-num.green {
+  color: var(--accent-matcha);
+}
+
+.stat-num.yellow {
+  color: var(--accent-gold);
+}
+
+.stat-num.red {
+  color: var(--accent-vermilion);
+}
 
 .stat-name {
   font-size: 11px;

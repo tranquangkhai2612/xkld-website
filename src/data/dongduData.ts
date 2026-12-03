@@ -35,6 +35,7 @@ export function filterVocab(
     list = list.filter((item) => {
       return (
         item.vietnamese.toLowerCase().includes(q) ||
+        (item.english && item.english.toLowerCase().includes(q)) ||
         item.kana.toLowerCase().includes(q) ||
         (item.kanji && item.kanji.toLowerCase().includes(q)) ||
         item.romaji.toLowerCase().includes(q) ||

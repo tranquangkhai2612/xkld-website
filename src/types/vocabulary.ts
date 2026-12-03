@@ -5,6 +5,7 @@ export interface DongDuVocabItem {
   kanji: string | null;
   romaji: string;
   vietnamese: string;
+  english?: string;
   han_viet: string | null;
   part_of_speech: string;
   politeness: string;
@@ -16,6 +17,7 @@ export interface DongDuCategory {
   id: string;
   name_vi: string;
   name_ja: string;
+  description?: string;
 }
 
 export interface DongDuLessonMetadata {

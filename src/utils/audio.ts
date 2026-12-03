@@ -5,6 +5,7 @@ class SoundEffects {
   private soundEnabled: boolean = true;
   private speechEnabled: boolean = true;
   private speechTimeoutId: number | null = null;
+  private speechSessionId: number = 0;
 
   constructor() {
     // AudioContext will be initialized on first user interaction
@@ -153,6 +154,7 @@ class SoundEffects {
    * Cancel any active Japanese speech synthesis and pending repeat timers
    */
   public cancelSpeech() {
+    this.speechSessionId++;
     if (this.speechTimeoutId !== null) {
       window.clearTimeout(this.speechTimeoutId);
       this.speechTimeoutId = null;
@@ -224,6 +226,92 @@ class SoundEffects {
     };
 
     speakIteration();
+  }
+
+  /**
+   * Speak a Japanese word followed by its translation, then invoke onDone
+   */
+  public speakBilingualStep(
+    jaText: string,
+    translationText: string,
+    onDone: () => void,
+    pauseBetweenMs: number = 350,
+    pauseAfterMs: number = 650
+  ) {
+    if (!this.speechEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+
+    this.cancelSpeech();
+    const sessionId = this.speechSessionId;
+
+    let cleanJa = jaText.trim();
+    if (cleanJa.includes('/')) {
+      cleanJa = cleanJa.split('/')[0].trim();
+    }
+    cleanJa = cleanJa.replace(/^[～~]/, '').trim();
+
+    const cleanMeaning = translationText.trim();
+    const voices = window.speechSynthesis.getVoices();
+    const jaVoice = voices.find((v) => v.lang.startsWith('ja') || v.lang.includes('JP'));
+    const enVoice = voices.find((v) => v.lang.startsWith('en'));
+
+    const finishStep = () => {
+      if (this.speechSessionId !== sessionId) return;
+      this.speechTimeoutId = window.setTimeout(() => {
+        if (this.speechSessionId !== sessionId) return;
+        onDone();
+      }, pauseAfterMs);
+    };
+
+    const speakTranslation = () => {
+      if (this.speechSessionId !== sessionId) return;
+      if (!cleanMeaning) {
+        finishStep();
+        return;
+      }
+
+      try {
+        const meaningUtterance = new SpeechSynthesisUtterance(cleanMeaning);
+        meaningUtterance.lang = 'en-US';
+        meaningUtterance.rate = 0.95;
+        meaningUtterance.pitch = 1.0;
+        if (enVoice) {
+          meaningUtterance.voice = enVoice;
+        }
+        meaningUtterance.onend = finishStep;
+        meaningUtterance.onerror = finishStep;
+        window.speechSynthesis.speak(meaningUtterance);
+      } catch {
+        finishStep();
+      }
+    };
+
+    if (!cleanJa) {
+      speakTranslation();
+      return;
+    }
+
+    try {
+      const jaUtterance = new SpeechSynthesisUtterance(cleanJa);
+      jaUtterance.lang = 'ja-JP';
+      jaUtterance.rate = 0.86;
+      jaUtterance.pitch = 1.0;
+      if (jaVoice) {
+        jaUtterance.voice = jaVoice;
+      }
+
+      const nextAfterJa = () => {
+        if (this.speechSessionId !== sessionId) return;
+        this.speechTimeoutId = window.setTimeout(speakTranslation, pauseBetweenMs);
+      };
+
+      jaUtterance.onend = nextAfterJa;
+      jaUtterance.onerror = nextAfterJa;
+      window.speechSynthesis.speak(jaUtterance);
+    } catch {
+      speakTranslation();
+    }
   }
 }
 

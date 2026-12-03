@@ -40,14 +40,21 @@ function getEligiblePool(
   return pool;
 }
 
+function shuffleItems(items: DongDuVocabItem[]): DongDuVocabItem[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 function buildQuestion(
+  target: DongDuVocabItem | null,
   pool: DongDuVocabItem[],
   type: VocabQuizType
 ): { target: DongDuVocabItem | null; options: QuizOption[] } {
-  if (pool.length === 0) return { target: null, options: [] };
-
-  const targetIdx = Math.floor(Math.random() * pool.length);
-  const target = pool[targetIdx];
+  if (!target || pool.length === 0) return { target: null, options: [] };
 
   if (type === 'typing') {
     return { target, options: [] };
@@ -94,14 +101,17 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
 }) => {
   const [quizType, setQuizType] = useState<VocabQuizType>('ja_to_vi');
 
-  // Initial pool and question
+  // Initial pool, shuffled deck, and question
   const initialPool = useMemo(
     () => getEligiblePool(vocabList, selectedCategory, 'ja_to_vi'),
     [vocabList, selectedCategory]
   );
 
+  const [deck, setDeck] = useState<DongDuVocabItem[]>(() => shuffleItems(initialPool));
+  const [deckIndex, setDeckIndex] = useState(0);
+
   const [questionData, setQuestionData] = useState(() =>
-    buildQuestion(initialPool, 'ja_to_vi')
+    buildQuestion(deck[0] || null, initialPool, 'ja_to_vi')
   );
 
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
@@ -127,7 +137,7 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
 
   // Next question handler
   const generateNextQuestion = useCallback(
-    (pool = currentPool, type = quizType) => {
+    (pool = currentPool, type = quizType, resetDeck = false) => {
       if (autoNextTimeout.current) {
         window.clearTimeout(autoNextTimeout.current);
         autoNextTimeout.current = null;
@@ -138,21 +148,31 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
       setIsCorrect(false);
       setShowCardInfo(false);
       setTypingInput('');
-      setQuestionData(buildQuestion(pool, type));
+
+      if (resetDeck || deck.length === 0 || deckIndex + 1 >= deck.length) {
+        const nextDeck = shuffleItems(pool);
+        setDeck(nextDeck);
+        setDeckIndex(0);
+        setQuestionData(buildQuestion(nextDeck[0] || null, pool, type));
+      } else {
+        const nextIdx = deckIndex + 1;
+        setDeckIndex(nextIdx);
+        setQuestionData(buildQuestion(deck[nextIdx] || null, pool, type));
+      }
     },
-    [currentPool, quizType]
+    [currentPool, quizType, deck, deckIndex]
   );
 
   const handleSelectQuizType = (newType: VocabQuizType) => {
     setQuizType(newType);
     const newPool = getEligiblePool(vocabList, selectedCategory, newType);
-    generateNextQuestion(newPool, newType);
+    generateNextQuestion(newPool, newType, true);
   };
 
   const handleSelectCategory = (catId: string) => {
     onSelectCategory(catId);
     const newPool = getEligiblePool(vocabList, catId, quizType);
-    generateNextQuestion(newPool, quizType);
+    generateNextQuestion(newPool, quizType, true);
   };
 
   // Focus typing input when on typing question
@@ -374,6 +394,26 @@ export const VocabQuiz: React.FC<VocabQuizProps> = ({
           )}
         </div>
       </div>
+
+      {/* Progress bar */}
+      {deck.length > 0 && (
+        <div className="quiz-progress-wrapper">
+          <div className="flashcard-progress-info">
+            <span className="progress-counter">
+              Word <strong>{Math.min(deckIndex + 1, deck.length)}</strong> / {deck.length}
+            </span>
+            <span className="progress-percentage">
+              {Math.round((Math.min(deckIndex + 1, deck.length) / deck.length) * 100)}%
+            </span>
+          </div>
+          <div className="flashcard-progress-track">
+            <div
+              className="flashcard-progress-fill"
+              style={{ width: `${Math.round((Math.min(deckIndex + 1, deck.length) / deck.length) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Main Question Card */}
       <div className="quiz-question-card">
