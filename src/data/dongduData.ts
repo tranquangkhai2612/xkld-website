@@ -4,6 +4,8 @@ import lesson2Json from '../assets/dongdu/dong-du-bai-2-vocabulary.json';
 import lesson3Json from '../assets/dongdu/dong-du-bai-3-vocabulary.json';
 import lesson4Json from '../assets/dongdu/dong-du-bai-4-vocabulary.json';
 import lesson5Json from '../assets/dongdu/dong-du-bai-5-vocabulary.json';
+import lesson6Json from '../assets/dongdu/dong-du-bai-6-vocabulary.json';
+import lesson7Json from '../assets/dongdu/dong-du-bai-7-vocabulary.json';
 
 // Registered lessons from the Dong Du curriculum
 export const DONGDU_LESSONS: DongDuLesson[] = [
@@ -12,6 +14,8 @@ export const DONGDU_LESSONS: DongDuLesson[] = [
   lesson3Json as DongDuLesson,
   lesson4Json as DongDuLesson,
   lesson5Json as DongDuLesson,
+  lesson6Json as DongDuLesson,
+  lesson7Json as DongDuLesson,
 ];
 
 export function getLesson(lessonNumber: number): DongDuLesson {
