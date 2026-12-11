@@ -14,9 +14,27 @@ import { KanaChart } from './components/KanaChart';
 import { StatsView } from './components/StatsView';
 import { CharacterDetailModal } from './components/CharacterDetailModal';
 import { DongDuVocabView } from './components/dongdu/DongDuVocabView';
+import { StandalonePopupView } from './components/standalone/StandalonePopupView';
+import { StandaloneConfigView } from './components/standalone/StandaloneConfigView';
 import { soundFx } from './utils/audio';
 
 export function App() {
+  const standaloneMode =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('mode')
+      : null;
+
+  if (standaloneMode === 'popup') {
+    return <StandalonePopupView />;
+  }
+  if (standaloneMode === 'config') {
+    return <StandaloneConfigView />;
+  }
+
+  return <WebsiteApp />;
+}
+
+function WebsiteApp() {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [stats, setStats] = useState<UserStats>(() => loadStats());
   const [activeTab, setActiveTab] = useState<'practice' | 'vocab' | 'chart' | 'stats'>('vocab');
