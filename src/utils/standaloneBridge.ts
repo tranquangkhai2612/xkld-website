@@ -1,3 +1,5 @@
+import { DONGDU_LESSONS } from '../data/dongduData';
+
 export type StandaloneQuizMode = 'ja_to_vi' | 'vi_to_ja' | 'kanji_hanviet';
 
 export interface StandaloneConfig {
@@ -17,7 +19,7 @@ export interface StandaloneConfigResponse {
 
 export const DEFAULT_STANDALONE_CONFIG: StandaloneConfig = {
   site_url: 'http://localhost:5173',
-  lessons: [1, 2, 3, 4, 5, 6, 7],
+  lessons: DONGDU_LESSONS.map((l) => l.metadata.lesson),
   interval_secs: 300,
   quiz_mode: 'ja_to_vi',
   auto_speak: true,
@@ -110,7 +112,7 @@ export async function openPopupPage(): Promise<void> {
 
 export async function onPopupTriggered(handler: () => void): Promise<() => void> {
   const tauri = getTauri();
-  if (!tauri?.event) return () => {};
+  if (!tauri?.event) return () => { };
   return await tauri.event.listen('popup-triggered', () => handler());
 }
 
@@ -118,7 +120,7 @@ export async function onConfigUpdated(
   handler: (resp: StandaloneConfigResponse) => void
 ): Promise<() => void> {
   const tauri = getTauri();
-  if (!tauri?.event) return () => {};
+  if (!tauri?.event) return () => { };
   return await tauri.event.listen<StandaloneConfigResponse>('config-updated', (e) =>
     handler(e.payload)
   );

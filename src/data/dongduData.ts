@@ -1,22 +1,14 @@
 import type { DongDuLesson, DongDuVocabItem } from '../types/vocabulary';
-import lesson1Json from '../assets/dongdu/dong-du-bai-1-vocabulary.json';
-import lesson2Json from '../assets/dongdu/dong-du-bai-2-vocabulary.json';
-import lesson3Json from '../assets/dongdu/dong-du-bai-3-vocabulary.json';
-import lesson4Json from '../assets/dongdu/dong-du-bai-4-vocabulary.json';
-import lesson5Json from '../assets/dongdu/dong-du-bai-5-vocabulary.json';
-import lesson6Json from '../assets/dongdu/dong-du-bai-6-vocabulary.json';
-import lesson7Json from '../assets/dongdu/dong-du-bai-7-vocabulary.json';
 
-// Registered lessons from the Dong Du curriculum
-export const DONGDU_LESSONS: DongDuLesson[] = [
-  lesson1Json as DongDuLesson,
-  lesson2Json as DongDuLesson,
-  lesson3Json as DongDuLesson,
-  lesson4Json as DongDuLesson,
-  lesson5Json as DongDuLesson,
-  lesson6Json as DongDuLesson,
-  lesson7Json as DongDuLesson,
-];
+const lessonModules = import.meta.glob<DongDuLesson>(
+  '../assets/dongdu/dong-du-bai-*-vocabulary.json',
+  { eager: true, import: 'default' }
+);
+
+// Auto-discovered lessons from the Dong Du curriculum, sorted by lesson number
+export const DONGDU_LESSONS: DongDuLesson[] = Object.values(lessonModules).sort(
+  (a, b) => a.metadata.lesson - b.metadata.lesson
+);
 
 export function getLesson(lessonNumber: number): DongDuLesson {
   const found = DONGDU_LESSONS.find((l) => l.metadata.lesson === lessonNumber);

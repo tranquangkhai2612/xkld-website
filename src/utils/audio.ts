@@ -6,9 +6,18 @@ class SoundEffects {
   private speechEnabled: boolean = true;
   private speechTimeoutId: number | null = null;
   private speechSessionId: number = 0;
+  private currentAudio: HTMLAudioElement | null = null;
+  private ttsAudioCache: Map<string, string> = new Map();
 
   constructor() {
-    // AudioContext will be initialized on first user interaction
+    // AudioContext will be initialized on first user interaction; prime speech voices list
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch {
+        // ignore
+      }
+    }
   }
 
   private initContext() {
@@ -151,13 +160,23 @@ class SoundEffects {
   }
 
   /**
-   * Cancel any active Japanese speech synthesis and pending repeat timers
+   * Cancel any active Japanese speech synthesis, HTMLAudio playback, and pending repeat timers
    */
   public cancelSpeech() {
     this.speechSessionId++;
     if (this.speechTimeoutId !== null) {
       window.clearTimeout(this.speechTimeoutId);
       this.speechTimeoutId = null;
+    }
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.onended = null;
+        this.currentAudio.onerror = null;
+        this.currentAudio.pause();
+      } catch {
+        // ignore
+      }
+      this.currentAudio = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -168,6 +187,88 @@ class SoundEffects {
     }
   }
 
+  private getVoiceForLang(langPrefix: string): SpeechSynthesisVoice | undefined {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return undefined;
+    }
+    const voices = window.speechSynthesis.getVoices();
+    const lower = langPrefix.toLowerCase();
+    return voices.find((v) => v.lang.toLowerCase().startsWith(lower));
+  }
+
+  private async resolveTtsAudioSrc(text: string, lang: string): Promise<string | null> {
+    const cacheKey = `${lang}:${text}`;
+    const cached = this.ttsAudioCache.get(cacheKey);
+    if (cached) return cached;
+
+    const win = window as unknown as {
+      __TAURI__?: {
+        core?: {
+          invoke: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+        };
+      };
+    };
+
+    if (win.__TAURI__?.core) {
+      try {
+        const bytes = await win.__TAURI__.core.invoke<number[]>('fetch_tts_audio', {
+          text,
+          lang,
+        });
+        if (Array.isArray(bytes) && bytes.length > 0) {
+          const blob = new Blob([new Uint8Array(bytes)], { type: 'audio/mpeg' });
+          const objectUrl = URL.createObjectURL(blob);
+          this.ttsAudioCache.set(cacheKey, objectUrl);
+          return objectUrl;
+        }
+      } catch {
+        // Fall through to direct URL
+      }
+    }
+
+    return `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+  }
+
+  private async playTtsAudioRepeated(
+    cleanText: string,
+    lang: string,
+    count: number,
+    delayBetweenMs: number,
+    sessionId: number
+  ) {
+    const src = await this.resolveTtsAudioSrc(cleanText, lang);
+    if (!src || this.speechSessionId !== sessionId) return;
+
+    let remaining = count;
+
+    const playIteration = () => {
+      if (this.speechSessionId !== sessionId || remaining <= 0) return;
+
+      try {
+        const audio = new Audio(src);
+        this.currentAudio = audio;
+
+        const handleDone = () => {
+          if (this.speechSessionId !== sessionId) return;
+          remaining--;
+          if (remaining > 0) {
+            this.speechTimeoutId = window.setTimeout(playIteration, delayBetweenMs);
+          }
+        };
+
+        audio.onended = handleDone;
+        audio.onerror = handleDone;
+        void audio.play().catch(() => {
+          // Autoplay or playback blocked
+        });
+      } catch {
+        // ignore
+      }
+    };
+
+    playIteration();
+  }
+
   /**
    * Pronounce Japanese character or phrase using native SpeechSynthesis once
    */
@@ -176,14 +277,16 @@ class SoundEffects {
   }
 
   /**
-   * Pronounce Japanese character or phrase repeating N times with a natural pause between repetitions
+   * Pronounce Japanese character or phrase repeating N times with a natural pause between repetitions.
+   * Falls back to fetched TTS MP3 audio when no local Japanese OS voice is installed (e.g. Edge WebView2 on Windows).
    */
   public speakJapaneseRepeated(text: string, count: number = 3, delayBetweenMs: number = 500) {
-    if (!this.speechEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (!this.speechEnabled || typeof window === 'undefined') {
       return;
     }
 
     this.cancelSpeech();
+    const sessionId = this.speechSessionId;
 
     // Clean text: strip leading tildes, take first alternative if slashes exist
     let clean = text.trim();
@@ -193,32 +296,34 @@ class SoundEffects {
     clean = clean.replace(/^[～~]/, '').trim();
     if (!clean) return;
 
+    const jaVoice = this.getVoiceForLang('ja');
+    if (!jaVoice) {
+      void this.playTtsAudioRepeated(clean, 'ja', count, delayBetweenMs, sessionId);
+      return;
+    }
+
     let remaining = count;
 
     const speakIteration = () => {
-      if (remaining <= 0) return;
+      if (this.speechSessionId !== sessionId || remaining <= 0) return;
 
       try {
         const utterance = new SpeechSynthesisUtterance(clean);
         utterance.lang = 'ja-JP';
         utterance.rate = 0.86; // Measured, natural pace for clear pronunciation
         utterance.pitch = 1.0;
+        utterance.voice = jaVoice;
 
-        const voices = window.speechSynthesis.getVoices();
-        const jaVoice = voices.find((v) => v.lang.startsWith('ja') || v.lang.includes('JP'));
-        if (jaVoice) {
-          utterance.voice = jaVoice;
-        }
-
-        utterance.onend = () => {
+        const handleDone = () => {
+          if (this.speechSessionId !== sessionId) return;
           remaining--;
           if (remaining > 0) {
-            this.speechTimeoutId = window.setTimeout(() => {
-              speakIteration();
-            }, delayBetweenMs);
+            this.speechTimeoutId = window.setTimeout(speakIteration, delayBetweenMs);
           }
         };
 
+        utterance.onend = handleDone;
+        utterance.onerror = handleDone;
         window.speechSynthesis.speak(utterance);
       } catch {
         // Fallback
