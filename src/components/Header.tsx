@@ -3,8 +3,8 @@ import type { AppSettings } from '../utils/storage';
 import { soundFx } from '../utils/audio';
 
 interface HeaderProps {
-  activeTab: 'practice' | 'vocab' | 'chart' | 'stats';
-  setActiveTab: (tab: 'practice' | 'vocab' | 'chart' | 'stats') => void;
+  activeTab: 'practice' | 'vocab' | 'kanji' | 'chart' | 'stats';
+  setActiveTab: (tab: 'practice' | 'vocab' | 'kanji' | 'chart' | 'stats') => void;
   settings: AppSettings;
   updateSettings: (newSettings: Partial<AppSettings>) => void;
   currentStreak: number;
@@ -55,6 +55,14 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <span className="tab-kanji">語</span>
             <span className="tab-title">Dong Du Vocab</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'kanji' ? 'active' : ''}`}
+            onClick={() => setActiveTab('kanji')}
+          >
+            <span className="tab-kanji">漢</span>
+            <span className="tab-title">Kanji Dojo</span>
           </button>
           <button
             type="button"
