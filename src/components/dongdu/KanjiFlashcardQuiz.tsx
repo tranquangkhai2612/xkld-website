@@ -41,6 +41,7 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
 }) => {
   const [isShuffled, setIsShuffled] = useState(true);
   const [strictAccents, setStrictAccents] = useState(false);
+  const [autoCheck, setAutoCheck] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [autoNext, setAutoNext] = useState(false);
 
@@ -62,6 +63,7 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const autoNextTimeoutRef = useRef<number | null>(null);
+  const isComposingRef = useRef(false);
 
   const categoryMap = useMemo(() => {
     const map = new Map<string, DongDuKanjiCategory>();
@@ -177,12 +179,11 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
     soundFx.speakJapanese(getSpeakableReading(item));
   }, []);
 
-  const handleCheck = useCallback(
-    (e?: React.FormEvent) => {
-      e?.preventDefault();
-      if (status !== 'idle' || !currentItem || !userInput.trim()) return;
+  const evaluateAnswer = useCallback(
+    (rawValue: string) => {
+      const trimmed = rawValue.trim();
+      if (status !== 'idle' || !currentItem || !trimmed) return;
 
-      const trimmed = userInput.trim();
       const matched = checkHanVietMatch(trimmed, currentItem, strictAccents);
 
       setSubmittedInput(trimmed);
@@ -214,7 +215,32 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
         enqueueReview(currentItem);
       }
     },
-    [status, currentItem, userInput, strictAccents, autoSpeak, handleSpeakKanji, streak, autoNext, handleNext, enqueueReview]
+    [status, currentItem, strictAccents, autoSpeak, handleSpeakKanji, streak, autoNext, handleNext, enqueueReview]
+  );
+
+  const handleCheck = useCallback(
+    (e?: React.FormEvent) => {
+      e?.preventDefault();
+      evaluateAnswer(userInput);
+    },
+    [evaluateAnswer, userInput]
+  );
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const val = e.target.value;
+      setUserInput(val);
+      if (
+        autoCheck &&
+        status === 'idle' &&
+        currentItem &&
+        !isComposingRef.current &&
+        checkHanVietMatch(val, currentItem, strictAccents)
+      ) {
+        evaluateAnswer(val);
+      }
+    },
+    [autoCheck, status, currentItem, strictAccents, evaluateAnswer]
   );
 
   const handleReveal = useCallback(() => {
@@ -300,6 +326,15 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
             title="Require exact Vietnamese diacritics (off = accepts plain ASCII too, but still checks wrong tones if you type diacritics)"
           >
             Strict Accents: {strictAccents ? 'On' : 'Off'}
+          </button>
+
+          <button
+            type="button"
+            className={`toggle-pill ${autoCheck ? 'active' : ''}`}
+            onClick={() => setAutoCheck((prev) => !prev)}
+            title="Automatically check as soon as your input matches Hán-Việt (no Enter needed)"
+          >
+            ⚡ Auto-check: {autoCheck ? 'On' : 'Off'}
           </button>
 
           <button
@@ -442,7 +477,22 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
               }`}
               placeholder="Nhập âm Hán-Việt (vd: nhất, mộc, bộ đao)..."
               value={userInput}
-              onChange={(e) => setUserInput(e.target.value)}
+              onChange={handleInputChange}
+              onCompositionStart={() => {
+                isComposingRef.current = true;
+              }}
+              onCompositionEnd={(e) => {
+                isComposingRef.current = false;
+                const val = e.currentTarget.value;
+                if (
+                  autoCheck &&
+                  status === 'idle' &&
+                  currentItem &&
+                  checkHanVietMatch(val, currentItem, strictAccents)
+                ) {
+                  evaluateAnswer(val);
+                }
+              }}
               onKeyDown={handleInputKeyDown}
               disabled={status !== 'idle'}
               autoComplete="off"
@@ -475,6 +525,7 @@ export const KanjiFlashcardQuiz: React.FC<KanjiFlashcardQuizProps> = ({
                 ? 'Chế độ nghiêm ngặt: yêu cầu gõ đúng dấu tiếng Việt.'
                 : 'Hỗ trợ cả không dấu (vd: nhat) và có dấu (sai dấu sẽ báo FALSE).'}
               {currentItem.is_radical && ' Với bộ thủ có thể bỏ chữ "bộ" (vd: đao).'}
+              {autoCheck && ' Tự động kiểm tra khi gõ đúng (không cần Enter).'}
             </div>
           )}
         </form>
